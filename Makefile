@@ -116,29 +116,28 @@ deploy: up ## Deploy project (start services)
 
 deploy-applications: pull-applications ## Deploy applications with specific tags
 	@echo "$(GREEN)Deploying applications...$(NC)"
-	@SERVICES="$$([ -z "$(SERVICES)" ] || [ "$(SERVICES)" = "all" ] && echo "admin client lf-placeholder" || echo "$(SERVICES)" | sed 's/,/ /g' | sed 's/placeholder/lf-placeholder/g')"; \
-	ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" PLACEHOLDER_TAG="$${PLACEHOLDER_TAG:-latest}" \
+	@SERVICES="$$([ -z "$(SERVICES)" ] || [ "$(SERVICES)" = "all" ] && echo "admin client" || echo "$(SERVICES)" | sed 's/,/ /g')"; \
+	ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" \
 		docker compose -f $(COMPOSE_FILE) stop $$SERVICES 2>/dev/null || true; \
-	ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" PLACEHOLDER_TAG="$${PLACEHOLDER_TAG:-latest}" \
+	ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" \
 		docker compose -f $(COMPOSE_FILE) rm -f $$SERVICES 2>/dev/null || true; \
-	ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" PLACEHOLDER_TAG="$${PLACEHOLDER_TAG:-latest}" \
-		docker compose -f $(COMPOSE_FILE) up -d $$SERVICES
+	ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" \
+		docker compose -f $(COMPOSE_FILE) up -d --remove-orphans $$SERVICES
 	@echo "$(GREEN)✓ Applications deployed$(NC)"
 
 deploy-infrastructure: ## Deploy infrastructure services only
 	@echo "$(GREEN)Deploying infrastructure...$(NC)"
-	@docker compose -f $(COMPOSE_FILE) pull caddy uptime-kuma lf-placeholder || true
-	@docker compose -f $(COMPOSE_FILE) up -d caddy uptime-kuma lf-placeholder
+	@docker compose -f $(COMPOSE_FILE) pull caddy uptime-kuma || true
+	@docker compose -f $(COMPOSE_FILE) up -d --remove-orphans caddy uptime-kuma
 	@echo "$(GREEN)✓ Infrastructure deployed$(NC)"
 
 deploy-all: deploy-infrastructure ## Deploy everything (infrastructure + applications)
-	@$(MAKE) deploy-applications ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" PLACEHOLDER_TAG="$${PLACEHOLDER_TAG:-latest}"
+	@$(MAKE) deploy-applications ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}"
 
 pull-applications: ## Pull application images with specific tags
 	@echo "$(GREEN)Pulling application images...$(NC)"
 	@ADMIN_TAG="$${ADMIN_TAG:-latest}"; \
 	CLIENT_TAG="$${CLIENT_TAG:-latest}"; \
-	PLACEHOLDER_TAG="$${PLACEHOLDER_TAG:-latest}"; \
 	echo "Pulling admin:$$ADMIN_TAG"; \
 	docker pull ghcr.io/liatoshynsky-foundation/lf-admin:$$ADMIN_TAG 2>/dev/null || { \
 		echo "Tag $$ADMIN_TAG not found, pulling latest"; \
@@ -150,12 +149,6 @@ pull-applications: ## Pull application images with specific tags
 		echo "Tag $$CLIENT_TAG not found, pulling latest"; \
 		docker pull ghcr.io/liatoshynsky-foundation/lf-client:latest; \
 		docker tag ghcr.io/liatoshynsky-foundation/lf-client:latest ghcr.io/liatoshynsky-foundation/lf-client:$$CLIENT_TAG; \
-	}; \
-	echo "Pulling placeholder:$$PLACEHOLDER_TAG"; \
-	docker pull ghcr.io/liatoshynsky-foundation/lf-placeholder:$$PLACEHOLDER_TAG 2>/dev/null || { \
-		echo "Tag $$PLACEHOLDER_TAG not found, pulling latest"; \
-		docker pull ghcr.io/liatoshynsky-foundation/lf-placeholder:latest; \
-		docker tag ghcr.io/liatoshynsky-foundation/lf-placeholder:latest ghcr.io/liatoshynsky-foundation/lf-placeholder:$$PLACEHOLDER_TAG; \
 	}
 	@echo "$(GREEN)✓ Application images pulled$(NC)"
 
@@ -176,18 +169,11 @@ health-check: ## Perform health checks for services
 			docker exec lf-client env | grep -E "MONGO_" || true; \
 			exit 1; \
 		}
-	@echo "$(YELLOW)Waiting 10 seconds for placeholder...$(NC)" && sleep 10 && \
-		docker exec lf-placeholder sh -c "wget -q -O- http://localhost/ >/dev/null 2>&1 || curl -sf http://localhost/ >/dev/null 2>&1" && \
-		echo "$(GREEN)✓ placeholder health check passed$(NC)" || { \
-			echo "$(RED)✗ placeholder health check failed$(NC)"; \
-			docker logs --tail 30 lf-placeholder 2>&1 || true; \
-			exit 1; \
-		}
 	@echo "$(GREEN)✓ All health checks passed$(NC)"
 
 check-logs: ## Check logs for errors
 	@echo "$(GREEN)Checking logs for errors...$(NC)"
-	@for service in admin client lf-placeholder; do \
+	@for service in admin client; do \
 		if docker compose -f $(COMPOSE_FILE) logs $$service | tail -20 | grep -i "error\|fatal\|exception"; then \
 			echo "$(RED)Errors found in $$service logs$(NC)"; \
 			docker compose -f $(COMPOSE_FILE) logs $$service | tail -50; \

@@ -34,27 +34,20 @@ The infrastructure consists of the following services:
 - **Purpose**: Reverse proxy with SSL/TLS termination
 - **Configuration**: `Caddyfile`
 - **Domains**:
-  - `liatoshynsky.com` → lf-placeholder
+  - `liatoshynsky.com` → lf-client
   - `client.liatoshynsky.com` → lf-client (with basic auth)
   - `admin.liatoshynsky.com` → lf-admin (with basic auth)
   - `status.liatoshynsky.com` → uptime-kuma
 
-### 2. lf-placeholder
-- **Container**: `lf-placeholder`
-- **Image**: `ghcr.io/liatoshynsky-foundation/lf-placeholder:latest`
-- **Port**: 80 (internal)
-- **Purpose**: Placeholder/main website
-- **Environment**: `.env`
-
-### 3. lf-client
+### 2. lf-client
 - **Container**: `lf-client`
 - **Image**: `ghcr.io/liatoshynsky-foundation/lf-client:1bcf6cb50f0c5f8f731c382a53524c3c771c645a`
 - **Port**: 3000 (internal)
 - **Purpose**: Client-facing application
 - **Environment**: `.env.client`
-- **Access**: Protected with basic authentication
+- **Access**: Public on `liatoshynsky.com`; protected with basic authentication on `client.liatoshynsky.com`
 
-### 4. lf-admin
+### 3. lf-admin
 - **Container**: `lf-admin`
 - **Image**: `ghcr.io/liatoshynsky-foundation/lf-admin:8f9a9eb5ef759d653c558c40ad6a7bcd6f83f12d`
 - **Port**: 3001 (internal)
@@ -62,7 +55,7 @@ The infrastructure consists of the following services:
 - **Environment**: `.env.admin`
 - **Access**: Protected with basic authentication
 
-### 5. uptime-kuma
+### 4. uptime-kuma
 - **Container**: `uptime-kuma`
 - **Image**: `louislam/uptime-kuma:2`
 - **Port**: 4173 (internal)
@@ -73,7 +66,7 @@ The infrastructure consists of the following services:
 
 The project uses encrypted environment files for secure secret management:
 
-- `.env` - Main environment variables (used by caddy and lf-placeholder)
+- `.env` - Main environment variables (used by caddy)
 - `.env.client` - Client application environment variables
 - `.env.admin` - Admin panel environment variables
 

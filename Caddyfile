@@ -5,7 +5,7 @@
 liatoshynsky.com {
   tls /etc/certs/origin.pem /etc/certs/origin.key
 
-  reverse_proxy lf-placeholder:80
+  reverse_proxy lf-client:3000
 }
 
 client.liatoshynsky.com {
