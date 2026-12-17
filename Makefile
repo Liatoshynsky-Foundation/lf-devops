@@ -1,4 +1,4 @@
-.PHONY: help install up down restart logs ps status clean encrypt decrypt check-secrets pull
+.PHONY: help install up down restart logs ps status clean encrypt decrypt check-secrets pull reload-caddy
 
 # Variables
 COMPOSE_FILE := compose.yaml
@@ -123,13 +123,18 @@ deploy-applications: pull-applications ## Deploy applications with specific tags
 		docker compose -f $(COMPOSE_FILE) rm -f $$SERVICES 2>/dev/null || true; \
 	ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}" \
 		docker compose -f $(COMPOSE_FILE) up -d --remove-orphans $$SERVICES
+	@$(MAKE) reload-caddy
 	@echo "$(GREEN)✓ Applications deployed$(NC)"
 
 deploy-infrastructure: ## Deploy infrastructure services only
 	@echo "$(GREEN)Deploying infrastructure...$(NC)"
 	@docker compose -f $(COMPOSE_FILE) pull caddy uptime-kuma || true
 	@docker compose -f $(COMPOSE_FILE) up -d --remove-orphans caddy uptime-kuma
+	@$(MAKE) reload-caddy
 	@echo "$(GREEN)✓ Infrastructure deployed$(NC)"
+
+reload-caddy: ## Reload Caddy configuration
+	@docker compose -f $(COMPOSE_FILE) exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
 
 deploy-all: deploy-infrastructure ## Deploy everything (infrastructure + applications)
 	@$(MAKE) deploy-applications ADMIN_TAG="$${ADMIN_TAG:-latest}" CLIENT_TAG="$${CLIENT_TAG:-latest}"
